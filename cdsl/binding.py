@@ -65,7 +65,10 @@ def _session_meta(path: Path) -> dict:
 
 def _root_session(meta: dict) -> bool:
     source = meta.get("source")
+    # Side chats in the terminal workspace are forks that stay attached to the main conversation.
     return bool(meta.get("id") and not meta.get("parent_thread_id")
+                and meta.get("attached_thread") is not True
+                and meta.get("thread_source") != "tui_side_chat"
                 and meta.get("agent_path") in (None, "", "/", "/root")
                 and source != "subagent"
                 and not (isinstance(source, dict) and "subagent" in source))

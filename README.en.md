@@ -22,7 +22,9 @@ The preview uses synthetic values.
 
 CDSL starts official Codex in tmux's upper pane and displays status in the lower pane without modifying the official executable. It reads conversation logs, Git information, and shortcut settings, passes JSON to the renderer, and normally refreshes once per second.
 
-`statusLine.command` is CDSL's own setting. The tested Codex 0.153.4 has no setting for embedding an external command's output in its native status line. Calls such as `codex exec`, `codex update`, and help pass through to official Codex.
+`statusLine.command` is CDSL's own setting. Codex 0.171.0 and later include an experimental feature that shows an MCP server's output in the native status line (`/statusline`, disabled by default); CDSL does not use it. Calls such as `codex exec`, `codex update`, and help pass through to official Codex.
+
+For Codex 0.156.0 and later, CDSL starts Codex with `--no-daemon`. When Codex runs through the shared background server (daemon), another process writes the conversation log, and CDSL cannot identify the active conversation. CDSL omits the option for 0.155.1 and earlier, or when it cannot read the version.
 
 ## Installation
 
@@ -32,7 +34,7 @@ CDSL starts official Codex in tmux's upper pane and displays status in the lower
 |---|---|
 | OS and shell | Linux / WSL, Bash |
 | Dependencies | Python 3.11 or later, tmux 3.2 or later, Git |
-| Codex CLI | Standalone or npm installation; tested with 0.153.4 and 0.156.1 |
+| Codex CLI | Standalone or npm installation; tested with 0.153.4, 0.156.1, and 0.173.0 |
 
 tmux has been tested with 3.2a and 3.4. macOS, native Windows, and remote Codex connections are outside the supported scope.
 
@@ -202,7 +204,7 @@ Example: `[gpt-6-astra(high)]`. Effort comes from the current conversation log a
 
 ### Understanding limits and graphs
 
-**Session and Weekly percentages describe the account; graphs show consumption in the displayed conversation.** Other conversations are not aggregated. Data comes from Codex's local logs.
+**Session and Weekly percentages describe the account; graphs show consumption in the displayed conversation.** Other conversations are not aggregated. Percentages show only Codex's standard allowance (ID `codex`), not separate allowances such as model-specific limits. Data comes from Codex's local logs.
 
 | Display | Meaning |
 |---|---|
@@ -210,6 +212,8 @@ Example: `[gpt-6-astra(high)]`. Effort comes from the current conversation log a
 | `[---]` | The percentage is unavailable or its period has expired |
 | `Permissions: unknown` | Permission information is unavailable or not recognized |
 | Waiting message | The active conversation cannot be identified unambiguously |
+
+Side chats, which Codex 0.171.0 and later open beside the main conversation by default, are excluded. The status continues to show the main conversation while a side chat is open.
 
 When valid five-hour limit data is recorded again, Session returns to displaying its percentage. Reinstallation is unnecessary.
 

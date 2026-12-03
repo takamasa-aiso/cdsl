@@ -255,6 +255,11 @@ class SessionReader:
 
     def _rate_limits(self, limits: Any) -> None:
         limits = _dict(limits)
+        limit_id = limits.get("limit_id")
+        # Like Codex, treat only the "codex" bucket (or an unnamed one) as the account allowance.
+        # Model-specific buckets such as codex_<model> and premium carry separate windows.
+        if limit_id is not None and not (isinstance(limit_id, str) and limit_id.lower() == "codex"):
+            return
         if "primary" in limits or "secondary" in limits:
             self._state["limits_received"] = True
         present = set()
