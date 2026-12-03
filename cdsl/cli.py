@@ -104,6 +104,7 @@ def watch(args):
 
 def run_codex(args):
     from .binding import write_owner
+    from .codex_entry import detect_codex_version, launch_arguments
     from .launcher import finish_run
     run_dir = args.run_dir
     code = 1
@@ -121,9 +122,8 @@ def run_codex(args):
         env["CDSL_RUN_DIR"] = str(run_dir)
         env["CDSL_WRAPPED"] = "1"
         forwarded = args.codex_args[1:] if args.codex_args[:1] == ["--"] else args.codex_args
-        # Hide the native footer while the five-row companion is active.
-        # Keep explicit user overrides last so that they take precedence.
-        child = subprocess.Popen([executable, "-c", "tui.status_line=[]", *forwarded], cwd=args.cwd, env=env)
+        arguments = launch_arguments(forwarded, detect_codex_version(executable))
+        child = subprocess.Popen([executable, *arguments], cwd=args.cwd, env=env)
         write_owner(run_dir, child.pid)
         # Codex also receives Ctrl+C; keep the companion alive until Codex exits.
         while True:

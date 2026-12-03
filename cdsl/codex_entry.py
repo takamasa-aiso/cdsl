@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import os
 from pathlib import Path
+import re
 import shutil
+import subprocess
 import sys
 
 
@@ -23,9 +25,48 @@ _FLAGS = {
     "--oss", "--strict-config", "--approve-for-me",
     "--dangerously-bypass-approvals-and-sandbox", "--dangerously-bypass-hook-trust",
     "--search", "--no-alt-screen", "--last", "--all", "--include-non-interactive",
-    "--yolo", "--full-auto",
+    "--yolo", "--full-auto", "--worktree", "--no-daemon",
 }
 _SHORT_VALUES = {"c", "i", "m", "p", "s", "C", "a"}
+# Hide the native footer while the five-row companion is active.
+_BASE_OPTIONS = ("-c", "tui.status_line=[]")
+# Options added only when the official Codex version accepts them, as (first release, option).
+# --no-daemon keeps the conversation in the launched process, where CDSL finds its log.
+_VERSIONED_OPTIONS = (
+    ((0, 156, 0), "--no-daemon"),
+)
+_VERSION = re.compile(r"(\d+)\.(\d+)\.(\d+)(-[0-9A-Za-z.]+)?")
+
+
+def parse_codex_version(text: str) -> tuple[int, int, int, int] | None:
+    """Return (major, minor, patch, release); a prerelease sorts before its release."""
+    match = _VERSION.search(text)
+    if match is None:
+        return None
+    major, minor, patch, prerelease = match.groups()
+    return int(major), int(minor), int(patch), 0 if prerelease else 1
+
+
+def detect_codex_version(executable: str | Path) -> tuple[int, int, int, int] | None:
+    try:
+        process = subprocess.run(
+            [os.fspath(executable), "--version"],
+            capture_output=True, text=True, timeout=5, check=False,
+        )
+    except (OSError, subprocess.SubprocessError, ValueError):
+        return None
+    return parse_codex_version(process.stdout) if process.returncode == 0 else None
+
+
+def launch_arguments(forwarded: list[str], version: tuple[int, int, int, int] | None) -> list[str]:
+    """Prepend CDSL options; keep explicit user arguments last so that they take precedence."""
+    options = list(_BASE_OPTIONS)
+    end = forwarded.index("--") if "--" in forwarded else len(forwarded)
+    for first_release, option in _VERSIONED_OPTIONS:
+        # An unknown version keeps the previous launch arguments.
+        if version is not None and version >= (*first_release, 1) and option not in forwarded[:end]:
+            options.append(option)
+    return [*options, *forwarded]
 
 
 def _inspect(argv: list[str]) -> tuple[bool, bool]:
